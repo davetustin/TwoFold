@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Twofold</title>
+<meta name="claude:search" content="Twofold is a calm number puzzle game played by folding a sheet of paper. You drag to fold a 4 by 4 sheet so matching numbered tiles land on each other and add together, while a gold square cashes a tile in for double points and an ink blot destroys one. It has a daily sheet that is the same for everyone, free play, three star targets, a streak and scores saved on your device, in a warm lamplit paper-craft style. Similar in family to 2048 and Threes, but with folding in place of sliding.">
+<meta name="description" content="A quiet game of folding paper. Fold the sheet so matching numbers meet. A new sheet every day.">
+<meta name="theme-color" content="#211a17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Twofold">
+<meta property="og:title" content="Twofold">
+<meta property="og:description" content="A quiet game of folding paper. A new sheet every day.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a211d'/%3E%3Cpath d='M12 12h40v40H12z' fill='%23fbf5e9'/%3E%3Cpath d='M32 12h20v40H32z' fill='%23e9a66b'/%3E%3Cpath d='M32 12v40' stroke='%23211a17' stroke-width='2' stroke-dasharray='4 3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..800,100&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* A paper-craft table by lamplight. Evening is the default mood; Morning is the
+   same table by a window. Everything is built from the tokens below.
+   Layout: one column, phone-first; a home screen and a game screen. */
+:root {
+  color-scheme: dark;
+  --bg: #211a17;
+  --bg-2: #2c221e;
+  --glow: rgba(255, 186, 120, .17);
+  --card: #382c26;
+  --card-line: #4f3f36;
+  --text: #f4eadc;
+  --muted: #b8a595;
+  --accent: #e9a66b;
+  --accent-ink: #3a230f;
+  --paper: #fbf5e9;
+  --paper-line: #e4d7c1;
+  --paper-shadow: rgba(0, 0, 0, .55);
+  --ink: #4a3a2f;
+  --under: #17110f;
+  --seal: #c8553d;
+  --gold: #e2b04a;
+  --star-off: #5d4c42;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Nunito", "Avenir Next", system-ui, sans-serif;
+}
+:root[data-mood="morning"] {
+  color-scheme: light;
+  --bg: #efe5d6;
+  --bg-2: #e7dbc8;
+  --glow: rgba(255, 244, 214, .85);
+  --card: #fbf6ec;
+  --card-line: #e0d2bc;
+  --text: #45362b;
+  --muted: #8b7867;
+  --accent: #c5713f;
+  --accent-ink: #fff8ee;
+  --paper: #fffdf7;
+  --paper-line: #e8dcc8;
+  --paper-shadow: rgba(110, 80, 50, .28);
+  --under: #cdbda5;
+  --star-off: #d5c6b0;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(90% 55% at 50% -8%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--bg-2), var(--bg) 60%) var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 600;
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .5s;
+}
+#motes { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.app { position: relative; z-index: 1; height: 100%; display: flex; justify-content: center; }
+.screen {
+  display: none; flex-direction: column; width: min(100%, 460px); height: 100%;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+body[data-screen="home"] #home, body[data-screen="game"] #game { display: flex; animation: arrive .45s ease-out; }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+
+/* ---------- home ---------- */
+#home { gap: 14px; }
+.hero { text-align: center; padding: 6px 0 2px; }
+.crane { width: 124px; height: 84px; animation: bob 6s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .28)); }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7px) rotate(1.5deg); } }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: -0.02em; margin-top: 4px; }
+.tag { color: var(--muted); font-size: 16px; margin-top: 8px; }
+.card {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%;
+  background: var(--card); border: 1px solid var(--card-line); border-radius: 22px; padding: 18px 20px;
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .5);
+  transition: transform .15s, border-color .15s;
+}
+.card:active { transform: scale(.985); }
+.card:hover { border-color: var(--accent); }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+.cardtitle { font-family: var(--font-display); font-weight: 600; font-size: 25px; line-height: 1.15; }
+.cardmeta { color: var(--muted); font-size: 14.5px; min-height: 1.3em; }
+.card .go {
+  align-self: flex-start; margin-top: 10px; padding: 9px 18px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px;
+}
+.card.free .go { background: transparent; color: var(--text); box-shadow: 0 0 0 1.5px var(--card-line) inset; }
+.week { display: flex; gap: 7px; margin-top: 12px; }
+.day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.day i {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 40px; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--card-line); font-style: normal; font-size: 11px; letter-spacing: 1px; color: var(--gold);
+}
+.day.played i { background: var(--paper); border-color: var(--paper); color: #c9920f; }
+.day.now i { box-shadow: 0 0 0 2px var(--accent); }
+.day.now { color: var(--text); }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fact { background: var(--card); border: 1px solid var(--card-line); border-radius: 18px; padding: 12px 8px; text-align: center; }
+.fact b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 24px; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 12px; color: var(--muted); }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 2px; }
+.chipbtn { padding: 9px 15px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--text); box-shadow: 0 0 0 1.5px var(--card-line) inset; }
+.chipbtn:hover { box-shadow: 0 0 0 1.5px var(--accent) inset; }
+.fine { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: auto; padding-top: 6px; }
+
+/* ---------- game ---------- */
+#game { gap: 10px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bar .chipbtn { padding: 8px 14px; }
+.where { font-size: 14px; color: var(--muted); text-align: center; }
+.scorebox { text-align: center; }
+.score { font-family: var(--font-display); font-weight: 700; font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sub { color: var(--muted); font-size: 14px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.starbar { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.stars { display: flex; gap: 16px; }
+.star { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.star i { font-style: normal; font-size: 21px; line-height: 1; color: var(--star-off); }
+.star.on { color: var(--text); }
+.star.on i { color: var(--gold); text-shadow: 0 0 12px rgba(226, 176, 74, .6); }
+.star.earn i { animation: earn .7s cubic-bezier(.3, 1.7, .5, 1); }
+@keyframes earn { 0% { transform: scale(.4) rotate(-40deg); } 60% { transform: scale(1.9) rotate(8deg); } 100% { transform: scale(1); } }
+.track { width: min(100%, 300px); height: 6px; border-radius: 999px; background: var(--card); overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .5s cubic-bezier(.3, 1, .4, 1); }
+.nextstar { font-size: 12.5px; color: var(--muted); min-height: 1.3em; }
+.stage { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 4px 0; }
+.under { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13.5px; }
+
+.board {
+  position: relative; width: min(100%, 56dvh, 430px); aspect-ratio: 1;
+  container-type: inline-size; touch-action: none; cursor: grab;
+}
+.sheet {
+  position: absolute; inset: 0; border-radius: 6px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .34  0 0 0 0 .22  0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--paper-line) calc(25% - 1px) 25%),
+    repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), var(--paper-line) calc(25% - 1px) 25%),
+    var(--paper);
+  box-shadow: 0 26px 44px -18px var(--paper-shadow), 0 3px 8px -2px var(--paper-shadow), 0 1px 0 rgba(255, 255, 255, .7) inset;
+}
+.layer { position: absolute; inset: 0; }
+#fx { perspective: 1100px; }
+.tile { position: absolute; padding: 3%; }
+.tile > i {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 15%;
+  font-family: var(--font-display); font-style: normal; font-weight: 700; font-size: 11cqw; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -2px 0 rgba(60, 35, 15, .10) inset, 0 3px 5px -1px rgba(70, 45, 20, .28);
+}
+.flap .tile { padding: 0; }
+.flap .tile > i { position: absolute; inset: 3cqw; width: auto; height: auto; }
+/* One paper colour per number: 1, 2, 4, 8 ... 2048 */
+.l1 { background: #f3e9d7; color: #5e4a39; }
+.l2 { background: #eed6a9; color: #5b4322; }
+.l3 { background: #ebbc8d; color: #5c3618; }
+.l4 { background: #e59c87; color: #5a2418; }
+.l5 { background: #d17f90; color: #fff; }
+.l6 { background: #a9739f; color: #fff; }
+.l7 { background: #7d74b0; color: #fff; }
+.l8 { background: #5b88b5; color: #fff; }
+.l9 { background: #4a9a98; color: #fff; }
+.l10 { background: #5f9a6a; color: #fff; }
+.l11 { background: #cf9f2f; color: #3a2a00; }
+.l12 { background: #3b2f2a; color: #f4d58a; }
+.d3 { font-size: 8.2cqw !important; } .d4 { font-size: 6.4cqw !important; } .d5 { font-size: 5.2cqw !important; }
+
+.pop > i { animation: pop .42s cubic-bezier(.3, 1.6, .5, 1); }
+.born > i { animation: born .32s ease-out; }
+.land > i { animation: land .34s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 55% { transform: scale(1.16); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes born { 0% { transform: scale(0) rotate(-12deg); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes land { 0% { transform: scale(1.18); } 45% { transform: scale(.9); } 100% { transform: scale(1); } }
+
+.mark { position: absolute; padding: 1.4%; pointer-events: none; }
+.mark > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 15%; font-family: var(--font-display); font-weight: 700; }
+.mark.gold > span {
+  background: repeating-linear-gradient(45deg, rgba(226, 176, 74, .22) 0 3px, rgba(226, 176, 74, .40) 3px 6px);
+  box-shadow: 0 0 0 2px #d9a336 inset, 0 0 18px rgba(226, 176, 74, .55); color: #a2740a; font-size: 8cqw;
+  animation: shimmer 2.8s ease-in-out infinite;
+}
+@keyframes shimmer { 0%, 100% { box-shadow: 0 0 0 2px #d9a336 inset, 0 0 10px rgba(226, 176, 74, .35); } 50% { box-shadow: 0 0 0 2px #d9a336 inset, 0 0 24px rgba(226, 176, 74, .75); } }
+.mark.blot > span {
+  margin: 7%; width: 86%; height: 86%;
+  border-radius: 46% 54% 58% 42% / 55% 43% 57% 45%;
+  background: #1c1512;
+  box-shadow: 9cqw -1.5cqw 0 -6.4cqw #1c1512, -1cqw 9cqw 0 -6.8cqw #1c1512, -8.6cqw 4cqw 0 -7cqw #1c1512;
+}
+.mark.fresh > span, .badge.fresh { animation: appear .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes appear { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+.flap .mark { padding: 0; }
+.flap .mark > span { position: absolute; inset: 1.4cqw; width: auto; height: auto; margin: 0; }
+.flap .mark.blot > span { inset: 2.6cqw; }
+#badges { pointer-events: none; z-index: 2; }
+
+.hint-flap { position: absolute; background: rgba(233, 166, 107, .16); pointer-events: none; }
+.hint-crease { position: absolute; background: var(--seal); pointer-events: none; border-radius: 2px; opacity: .8; }
+.hint-ring { position: absolute; padding: 1.4%; pointer-events: none; }
+.hint-ring::after { content: ""; display: block; width: 100%; height: 100%; border: 3px solid var(--seal); border-radius: 17%; }
+
+.hole { position: absolute; background: var(--under); box-shadow: inset 0 0 22px rgba(0, 0, 0, .45); border-radius: 6px; }
+.flap { position: absolute; will-change: transform; }
+.flap .front, .flap .back { position: absolute; inset: 0; border-radius: 6px; }
+.flap .back, .flap.flipped .front { display: none; }
+.flap.flipped .back { display: block; }
+.flap .front { background: var(--paper); box-shadow: 0 0 0 1px var(--paper-line) inset; }
+.flap .back {                                /* the patterned underside of the paper */
+  background:
+    radial-gradient(circle at 50% 50%, rgba(200, 85, 61, .20) 0 1.6px, transparent 2px) 0 0 / 14px 14px,
+    radial-gradient(circle at 50% 50%, rgba(200, 85, 61, .14) 0 1.6px, transparent 2px) 7px 7px / 14px 14px,
+    #f6dfd2;
+  box-shadow: 0 0 0 2px #e3b6a3 inset, 0 14px 30px rgba(0, 0, 0, .35);
+}
+.flap.spent .back { background: transparent; box-shadow: none; }
+
+#sparks { pointer-events: none; z-index: 4; }
+.burst { position: absolute; }
+.burst b { position: absolute; border-radius: 2px; }
+.ring { position: absolute; padding: 3%; animation: ringout .5s ease-out forwards; }
+.ring::after { content: ""; display: block; width: 100%; height: 100%; border: 3px solid #d9b98f; border-radius: 17%; }
+@keyframes ringout { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+.float {
+  position: absolute; display: grid; place-items: center; z-index: 2; white-space: nowrap;
+  font: 700 8cqw var(--font-display); color: #b9830a; text-shadow: 0 1px 0 #fff, 0 0 10px rgba(255, 255, 255, .95);
+  animation: rise .95s ease-out forwards;
+}
+@keyframes rise { 0% { transform: translateY(0) scale(.5); opacity: 0; } 18% { transform: translateY(-12%) scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(var(--rise, -70%)) scale(1); opacity: 0; } }
+.flash { position: absolute; inset: 0; background: #fff6e0; border-radius: 6px; }
+.combo {
+  position: absolute; left: 0; right: 0; top: 38%; text-align: center; z-index: 3;
+  font: 700 11cqw var(--font-display); color: var(--seal); text-shadow: 0 2px 0 #fff, 0 0 18px rgba(255, 255, 255, .95);
+  animation: combo 1.1s cubic-bezier(.3, 1.5, .5, 1) forwards;
+}
+.combo.trouble { top: 58%; font-size: 9cqw; color: var(--ink); }
+@keyframes combo { 0% { transform: scale(.3) rotate(-6deg); opacity: 0; } 20% { transform: scale(1.1) rotate(-3deg); opacity: 1; } 75% { transform: scale(1) rotate(-3deg); opacity: 1; } 100% { transform: scale(1.05) rotate(-3deg) translateY(-30%); opacity: 0; } }
+.tick { display: inline-block; animation: tick .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tick { 0% { transform: scale(1); } 40% { transform: scale(1.18); color: var(--gold); } 100% { transform: scale(1); } }
+.shake { animation: shake .28s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+/* ---------- sheets that slide up: end of round, how to play ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(20, 13, 10, .55); opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.modal.show { opacity: 1; pointer-events: auto; }
+#over.show { transition-delay: .7s; }            /* let the last fold finish first */
+body[data-screen="home"] #over { display: none; }
+.panel {
+  width: min(100%, 460px); max-height: 92%; overflow-y: auto;
+  background: var(--card); border: 1px solid var(--card-line); border-bottom: 0;
+  border-radius: 28px 28px 0 0; padding: 24px 22px calc(22px + env(safe-area-inset-bottom));
+  transform: translateY(30px); transition: transform .35s cubic-bezier(.3, 1.2, .4, 1);
+  text-align: center;
+}
+.modal.show .panel { transform: none; }
+#over.show .panel { transition-delay: .7s; }
+.panel h2 { font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 1.15; }
+.panel p.overstars { font-size: 44px; line-height: 1.2; letter-spacing: 8px; color: var(--gold); margin: 8px 0 4px; text-shadow: 0 0 18px rgba(226, 176, 74, .5); }
+.panel p.overstars s { text-decoration: none; color: var(--star-off); text-shadow: none; }
+.panel p { color: var(--muted); font-size: 15.5px; line-height: 1.5; }
+.btns { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
+.big { padding: 14px 18px; border-radius: 999px; font-weight: 800; font-size: 16px; background: var(--accent); color: var(--accent-ink); }
+.plain { padding: 12px 18px; border-radius: 999px; font-weight: 700; font-size: 15px; box-shadow: 0 0 0 1.5px var(--card-line) inset; }
+.panel p.copied { min-height: 1.4em; margin-top: 10px; font-size: 13.5px; white-space: pre-line; -webkit-user-select: text; user-select: text; }
+.steps { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.steps li { display: flex; gap: 14px; align-items: center; color: var(--text); font-size: 15.5px; line-height: 1.45; }
+.steps .pic { flex: 0 0 52px; height: 52px; border-radius: 13px; display: grid; place-items: center; background: var(--paper); font: 700 22px var(--font-display); color: var(--ink); position: relative; overflow: hidden; }
+.steps .pic.fold::after { content: ""; position: absolute; inset: 0 0 0 50%; background: #f6dfd2; box-shadow: -2px 0 0 var(--seal); }
+.steps .pic.pair { background: #e59c87; color: #5a2418; }
+.steps .pic.goldpic { background: repeating-linear-gradient(45deg, #f6e6bd 0 3px, #efd596 3px 6px); color: #a2740a; box-shadow: 0 0 0 2px #d9a336 inset; }
+.steps .pic.inkpic::after { content: ""; width: 30px; height: 28px; background: #1c1512; border-radius: 46% 54% 58% 42% / 55% 43% 57% 45%; }
+.steps .pic.end { background: var(--bg); color: var(--gold); box-shadow: 0 0 0 1px var(--card-line) inset; }
+.steps b { font-weight: 800; }
+.engine { display: none !important; }
+
+@media (max-height: 680px) {
+  .score { font-size: 46px; } h1 { font-size: 44px; } .crane { width: 100px; height: 68px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop > i, .born > i, .land > i, .ring, .shake, .mark.fresh > span, .combo, .tick, .crane, .mark.gold > span, .star.earn i { animation: none; }
+  body[data-screen] .screen { animation: none; }
+}
+</style>
+</head>
+<body data-screen="home">
+<canvas id="motes" aria-hidden="true"></canvas>
+
+<main class="app">
+  <section class="screen" id="home">
+    <header class="hero">
+      <svg class="crane" viewBox="0 0 124 84" aria-hidden="true">
+        <polygon points="58,46 22,6 46,50" fill="#fbf5e9"/>
+        <polygon points="58,46 22,6 40,40" fill="#e9dcc6"/>
+        <polygon points="60,46 100,4 76,52" fill="#e9a66b"/>
+        <polygon points="60,46 100,4 70,44" fill="#f2be8c"/>
+        <polygon points="38,56 60,42 84,54 60,66" fill="#fbf5e9"/>
+        <polygon points="38,56 60,66 60,42" fill="#efe3cf"/>
+        <polygon points="40,56 8,46 34,64" fill="#e9dcc6"/>
+        <polygon points="80,54 108,26 98,52" fill="#fbf5e9"/>
+        <polygon points="108,26 120,32 106,34" fill="#e9a66b"/>
+      </svg>
+      <h1>Twofold</h1>
+      <p class="tag">A quiet game of folding paper.</p>
+    </header>
+
+    <button class="card today" id="go-daily" type="button">
+      <span class="eyebrow">Today's sheet · <span id="h-date"></span></span>
+      <span class="cardtitle" id="h-daily-title">The same sheet for everyone</span>
+      <span class="cardmeta" id="h-daily-meta"></span>
+      <span class="week" id="h-week" aria-label="Your last seven days"></span>
+      <span class="go" id="h-daily-go">Play today's sheet</span>
+    </button>
+
+    <button class="card free" id="go-free" type="button">
+      <span class="eyebrow">Free play</span>
+      <span class="cardtitle">A fresh sheet, any time</span>
+      <span class="cardmeta" id="h-free-meta"></span>
+      <span class="go" id="h-free-go">Start a sheet</span>
+    </button>
+
+    <div class="facts">
+      <div class="fact"><b id="f-streak">0</b><span>day streak</span></div>
+      <div class="fact"><b id="f-played">0</b><span>sheets played</span></div>
+      <div class="fact"><b id="f-top">0</b><span>biggest number</span></div>
+    </div>
+
+    <nav class="links">
+      <button class="chipbtn" id="open-help" type="button">How to play</button>
+      <button class="chipbtn" id="sound" type="button">Sound on</button>
+      <button class="chipbtn" id="mood" type="button">Evening</button>
+    </nav>
+    <p class="fine">Your scores and streak are saved on this device.</p>
+  </section>
+
+  <section class="screen" id="game">
+    <header class="bar">
+      <button class="chipbtn" id="back" type="button">‹ Home</button>
+      <div class="where" id="daynote"></div>
+      <button class="chipbtn" id="open-help-2" type="button" aria-label="How to play">?</button>
+    </header>
+    <div class="scorebox">
+      <div class="score"><span id="score">0</span></div>
+      <div class="sub"><span id="bestlabel">Best</span> <span id="best">0</span></div>
+    </div>
+    <div class="starbar">
+      <div class="stars" id="stars" aria-label="Star targets"></div>
+      <div class="track"><i id="progress"></i></div>
+      <div class="nextstar" id="nextstar"></div>
+    </div>
+    <div class="stage">
+      <div class="board" id="board" aria-label="Game board">
+        <div class="sheet"></div>
+        <div class="layer" id="marks"></div>
+        <div class="layer" id="tiles"></div>
+        <div class="layer" id="badges"></div>
+        <div class="layer" id="hints"></div>
+        <div class="layer" id="sparks"></div>
+        <div class="layer" id="fx"></div>
+      </div>
+    </div>
+    <footer class="under">
+      <button class="chipbtn" id="restart" type="button">Restart</button>
+      <span id="foldcount"></span>
+    </footer>
+  </section>
+</main>
+
+<div class="modal" id="over" role="dialog" aria-labelledby="over-title">
+  <div class="panel">
+    <h2 id="over-title">No folds left</h2>
+    <p class="overstars" id="overstars"></p>
+    <p id="overtext"></p>
+    <div class="btns">
+      <button class="big" id="again" type="button">Play again</button>
+      <button class="plain" id="copy" type="button">Share result</button>
+      <button class="plain" id="over-home" type="button">Home</button>
+    </div>
+    <p class="copied" id="copied"></p>
+  </div>
+</div>
+
+<div class="modal" id="help" role="dialog" aria-labelledby="help-title">
+  <div class="panel">
+    <h2 id="help-title">How to play</h2>
+    <ul class="steps">
+      <li><span class="pic fold"></span><span><b>Drag a tile toward the middle</b> to fold the paper over, like closing a book. Everything from that tile to the edge folds with it.</span></li>
+      <li><span class="pic pair">8</span><span><b>Matching numbers add together.</b> A number that lands on a different one slides back. A new tile arrives after every fold.</span></li>
+      <li><span class="pic goldpic">×2</span><span><b>Gold</b> cashes a tile in: fold a tile onto it and you score double its number.</span></li>
+      <li><span class="pic inkpic"></span><span><b>Ink</b> destroys a tile folded onto it, for no points.</span></li>
+      <li><span class="pic fold"></span><span>Gold and ink are on the paper, so <b>they fold over too</b>. Carry them to the tile you want.</span></li>
+      <li><span class="pic end">★</span><span>The sheet is finished when no fold changes anything. Three stars to earn on every sheet.</span></li>
+    </ul>
+    <div class="btns"><button class="big" id="close-help" type="button">Got it</button></div>
+  </div>
+</div>
+
+<!-- Elements the game code still writes to but that are not shown. -->
+<div class="engine">
+  <button id="new" type="button"></button><button id="mode-daily" type="button"></button><button id="mode-free" type="button"></button>
+  <div id="picker"></div><p id="twist"></p><span id="howrule"></span><span id="streak"></span>
+</div>
+
+<script>
+const N = 4, HALF = N / 2, PCT = 100 / N;
+const $ = id => document.getElementById(id);
+const boardEl = $('board'), tilesEl = $('tiles'), hintsEl = $('hints'), fxEl = $('fx');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let S = null;      // the round: { mode, day, r, b, score, bigFold, folds, q, over }
+let M = { freeBest: 0, dayBest: { day: '', score: 0 }, streak: 0, lastDay: '', days: {}, played: 0, top: 0 };   // kept between rounds
+let games = {};    // the unfinished round in each mode
+let busy = false;
+
+// A tile is stored as a level (1, 2, 3, ...) and shown as 1, 2, 4, 8, ...
+// so two matching tiles add together.
+// In Make 10 a tile is simply its own number, 1 to 9.
+const isTen = () => !!S && S.tw.type === 'ten';
+const face = v => (isTen() ? v : 2 ** (v - 1));
+const INK = ['#f3e9d7','#eed6a9','#ebbc8d','#e59c87','#d17f90','#a9739f','#7d74b0','#5b88b5','#4a9a98','#5f9a6a','#cf9f2f','#3b2f2a'];
+
+// ---------- rules ----------
+// A fold is { axis: 0 columns | 1 rows, side: 0 low edge | 1 high edge, k: lines folded (1..2) }.
+function applyFold(b, f) {
+  const tw = S.tw, g = b.slice(), moved = [], merged = [], landed = [], blocked = [], dropped = [], gilded = [], cashed = [], inked = [], cleared = [];
+  const ten = tw.type === 'ten';
+  const ev = S.ev || {};
+  const goldCell = ev.gold ? ev.gold.cell : -1;
+  const blotCell = ev.blot ? ev.blot.cell : -1;
+  let score = 0, left = tw.type === 'hole' ? tw.left : 0, inkHit = false;
+  const pairs = [];
+  for (let d = 0; d < f.k; d++) {
+    const src = f.side === 0 ? f.k - 1 - d : N - f.k + d;
+    const dst = f.side === 0 ? f.k + d : N - f.k - 1 - d;
+    for (let o = 0; o < N; o++) {
+      const si = f.axis === 0 ? o * N + src : src * N + o;
+      const di = f.axis === 0 ? o * N + dst : dst * N + o;
+      pairs.push([si, di]);
+      if (!g[si]) continue;
+      if (di === blotCell) { inked.push([di, g[si]]); g[si] = 0; moved.push(si); inkHit = true; }   // ink destroys the tile and is used up
+      else if (left > 0 && di === tw.cell) {       // folded onto the hole: it drops through
+        dropped.push([di, g[si]]); g[si] = 0; moved.push(si); left--;
+      } else if (di === goldCell) {                 // gold cashes the tile in for double its number
+        cashed.push([di, g[si]]); score += 2 * face(g[si]); g[si] = 0; moved.push(si); gilded.push(di);
+      } else if (!g[di]) { g[di] = g[si]; g[si] = 0; moved.push(si); landed.push(di); }
+      else if (ten) {                              // Make 10: numbers add, exactly 10 clears, over 10 is blocked
+        const sum = g[si] + g[di];
+        if (sum < 10) { g[di] = sum; g[si] = 0; moved.push(si); merged.push(di); }
+        else if (sum === 10) { g[di] = 0; g[si] = 0; moved.push(si); cleared.push(di); score += 10; }
+        else blocked.push([si, di]);
+      } else if (g[di] === g[si]) {
+        g[di]++; g[si] = 0; moved.push(si); merged.push(di);
+        score += face(g[di]);
+      } else blocked.push([si, di]);
+    }
+  }
+  // Gold and ink are on the paper, so they fold over with it. On a blank square
+  // they simply move; on a tile they do their job (cash it in, or destroy it).
+  let goldTo = goldCell, blotTo = blotCell, markMoved = false;
+  for (const [si, di] of pairs) {
+    if (si === goldCell && di !== blotCell) {
+      markMoved = true;
+      if (g[di]) { cashed.push([di, g[di]]); score += 2 * face(g[di]); g[di] = 0; gilded.push(di); goldTo = -1; }
+      else goldTo = di;
+    }
+    if (si === blotCell && di !== goldCell) {
+      markMoved = true;
+      if (g[di]) { inked.push([di, g[di]]); g[di] = 0; inkHit = true; blotTo = -1; }
+      else blotTo = di;
+    }
+  }
+  return { g, moved, merged, landed, blocked, dropped, gilded, cashed, inked, cleared, left, score, inkHit, goldTo, blotTo,
+    legal: moved.length > 0 || markMoved };
+}
+// The sheet's twist, its one-line rule, and the three star targets.
+// Targets come from simulated rounds: bronze suits casual play, gold needs planning.
+const TWISTS = {
+  mix: { name: 'Match pairs', rule: 'matching numbers add together. A gold square and an ink blot turn up now and then: gold cashes a tile in for double its number, ink destroys one. Both fold over with the paper.', stars: [350, 800, 1300] },
+};
+const HOLE_TILES = 5;
+const holeOpen = () => S.tw.type === 'hole' && S.tw.left > 0;
+const starsFor = score => TWISTS[S.tw.type].stars.filter(t => score >= t).length;
+const dailyTwist = day => 'mix';
+// A gold square and an ink blot turn up at random, never more than one of each.
+// Each stays until it is used once, then the wait for the next one starts again.
+// (Simulated: these odds bring roughly ten of each into a well-played round;
+// more than that and rounds run far too long, because both clear a square.)
+const EVENT = { chance: 0.06, needsFree: 3 };
+const blotAt = i => !!(S.ev && S.ev.blot && S.ev.blot.cell === i);
+const goldAt = i => !!(S.ev && S.ev.gold && S.ev.gold.cell === i);
+// Blank squares that are free of gold, ink and an open hole.
+function blanks() { const e = []; S.b.forEach((x, i) => { if (!x && !(holeOpen() && i === S.tw.cell) && !blotAt(i) && !goldAt(i)) e.push(i); }); return e; }
+function tickEvents(used) {
+  const fresh = {};
+  const ev = S.ev;
+  if (!ev.gold && !used.gold && rnd() < EVENT.chance) {
+    const e = blanks();
+    if (e.length >= EVENT.needsFree) { ev.gold = { cell: e[Math.floor(rnd() * e.length)] }; fresh.gold = true; }
+  }
+  if (!ev.blot && !used.ink && rnd() < EVENT.chance) {   // both only land on a blank square, and only when there is room
+    const e = blanks();
+    if (e.length >= EVENT.needsFree) { ev.blot = { cell: e[Math.floor(rnd() * e.length)] }; fresh.blot = true; }
+  }
+  return fresh;
+}
+function allFolds() {
+  const out = [];
+  for (const axis of [0, 1]) for (const side of [0, 1]) for (let k = 1; k <= HALF; k++) out.push({ axis, side, k });
+  return out;
+}
+const anyMove = b => allFolds().some(f => applyFold(b, f).legal);
+
+// Tiles come from a seeded sequence. The daily sheet seeds it from the date,
+// so everyone gets the same tiles in the same order.
+const fmtDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => fmtDay(new Date());
+const dayBefore = day => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return fmtDay(d); };
+const dayLabel = day => new Date(day + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function hashSeed(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rnd() {
+  S.r = (S.r + 0x6D2B79F5) >>> 0;
+  let t = S.r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+// Make 10 deals 1 to 7, with 7 half as likely (simulated: all-even 1-7 ends rounds
+// too fast, and 1-6 lets a careful player go on almost for ever).
+const TEN_DEAL = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7];
+// Match pairs deals a 1 half the time, a 2 a quarter of the time, a 4 an eighth
+// and so on, never more than a quarter of the highest number on the sheet.
+// (Simulated: dealing anything up to the highest number made rounds about 30
+// folds long and let a lucky careless round beat a typical careful one.)
+function rollNext() {
+  if (isTen()) return TEN_DEAL[Math.floor(rnd() * TEN_DEAL.length)];
+  const cap = Math.max(1, Math.max(...S.b) - 2);
+  let level = 1; while (level < cap && rnd() < 0.5) level++;
+  return level;
+}
+const DOUBLE_EVERY = { mix: 5, ten: 3 };   // every Nth fold brings two tiles
+function rollQueue() { const q = [rollNext()]; if ((S.folds + 1) % DOUBLE_EVERY[S.tw.type] === 0) q.push(rollNext()); return q; }
+function spawn(b, v) {
+  const empty = []; b.forEach((x, i) => { if (!x && !(holeOpen() && i === S.tw.cell) && !blotAt(i) && !goldAt(i)) empty.push(i); });
+  if (!empty.length) return -1;
+  const i = empty[Math.floor(rnd() * empty.length)];
+  b[i] = v; return i;
+}
+function newGame(mode, twist) {
+  mode = mode || (S && S.mode) || 'daily';
+  const day = today();
+  let type = mode === 'daily' ? dailyTwist(day) : (twist || M.freeTwist || 'mix');
+  if (!TWISTS[type]) type = 'mix';
+  if (mode === 'free') M.freeTwist = type;
+  S = { mode, day, r: mode === 'daily' ? hashSeed('crease-' + day) : Math.floor(Math.random() * 2 ** 32),
+    b: new Array(N * N).fill(0), score: 0, bigFold: 0, folds: 0, q: [], over: false, tw: { type: 'none' }, ev: { gold: null, blot: null } };
+  S.tw = { type };
+  if (type === 'ten') { S.tens = 0; for (let i = 0; i < 3; i++) spawn(S.b, rollNext()); }
+  else { spawn(S.b, 1); spawn(S.b, 1); spawn(S.b, 2); }
+  { const e = blanks(); S.ev.gold = { cell: e[Math.floor(rnd() * e.length)] }; }   // open with a gold square so it is seen
+  S.q = rollQueue();
+  $('copied').textContent = '';
+  save(); render();
+}
+const best = () => S.mode === 'daily' ? (M.dayBest.day === S.day ? M.dayBest.score : 0) : M.freeBest;
+function bumpBest() {
+  if (S.mode === 'free') { M.freeBest = Math.max(M.freeBest, S.score); return; }
+  if (S.score > best()) M.dayBest = { day: S.day, score: S.score };
+  M.days[S.day] = Math.max(M.days[S.day] || 0, S.score);      // best score for each day played
+  const keep = Object.keys(M.days).sort().slice(-60); for (const k of Object.keys(M.days)) if (!keep.includes(k)) delete M.days[k];
+}
+const streak = () => (M.lastDay === today() || M.lastDay === dayBefore(today())) ? M.streak : 0;
+function endRound() {
+  S.over = true;
+  M.played = (M.played || 0) + 1;
+  if (S.mode === 'daily') M.days[S.day] = Math.max(M.days[S.day] || 0, S.score);
+  if (S.mode === 'daily' && M.lastDay !== S.day) {   // first finished daily sheet of the day
+    M.streak = M.lastDay === dayBefore(S.day) ? M.streak + 1 : 1;
+    M.lastDay = S.day;
+  }
+}
+const validGame = g => g && Array.isArray(g.b) && g.b.length === N * N && Array.isArray(g.q) && typeof g.r === 'number' && g.tw && TWISTS[g.tw.type];
+const playable = (g, mode) => validGame(g) && (mode === 'free' || (g.day === today() && g.tw.type === dailyTwist(g.day)));
+function resultText() {
+  const head = S.mode === 'daily' ? `Twofold · today's sheet, ${dayLabel(S.day)}` : 'Twofold · free play';
+  const n = starsFor(S.score);
+  return `${head}\n${'★'.repeat(n)}${'☆'.repeat(3 - n)}  ${S.score.toLocaleString('en')} points · biggest number ${face(Math.max(...S.b))} · ${S.folds} folds`;
+}
+
+// ---------- drawing ----------
+function tileHTML(v, c, r, cols, rows, cls, i) {
+  const n = face(v), len = String(n).length;
+  return `<div class="tile ${cls || ''}" data-i="${i ?? ''}" style="left:${c * 100 / cols}%;top:${r * 100 / rows}%;width:${100 / cols}%;height:${100 / rows}%"><i class="l${Math.min(v, 12)} d${Math.min(len, 5)}">${n}</i></div>`;
+}
+// Marks on the paper, placed in a grid of cols x rows starting at (c0, r0).
+// underside = the axis the flap is mirrored on when its back is showing.
+function marksHTML(c0, r0, cols, rows, underside, fresh) {
+  const tw = S.tw, ev = S.ev || {}, list = [];
+  if (holeOpen()) list.push(['pit', tw.cell, tw.left]);
+  if (ev.gold) list.push(['gold' + (fresh && fresh.gold ? ' fresh' : ''), ev.gold.cell, '×2']);
+  if (ev.blot) list.push(['blot' + (fresh && fresh.blot ? ' fresh' : ''), ev.blot.cell, '']);
+  let h = '';
+  for (const [cls, cell, text] of list) {
+    let c = cell % N - c0, r = Math.floor(cell / N) - r0;
+    if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+    if (underside === 0) c = cols - 1 - c; else if (underside === 1) r = rows - 1 - r;
+    h += `<div class="mark ${cls}" style="left:${c * 100 / cols}%;top:${r * 100 / rows}%;width:${100 / cols}%;height:${100 / rows}%"><span>${text}</span></div>`;
+  }
+  return h;
+}
+function render(fx) {
+  fx = fx || {};
+  $('marks').innerHTML = marksHTML(0, 0, N, N, null, fx.fresh);
+  let h = '';
+  S.b.forEach((v, i) => {
+    if (!v) return;
+    const cls = fx.pop?.has(i) ? 'pop' : fx.land?.has(i) ? 'land' : fx.born?.has(i) ? 'born' : '';
+    h += tileHTML(v, i % N, Math.floor(i / N), N, N, cls, i);
+  });
+  tilesEl.innerHTML = h;
+  $('score').textContent = S.score;
+  $('best').textContent = best();
+  $('bestlabel').textContent = S.mode === 'daily' ? 'Today' : 'Best';
+  $('streak').textContent = streak();
+  $('daynote').textContent = S.mode === 'daily' ? `Today's sheet · ${dayLabel(S.day)}` : 'Free play';
+  const T = TWISTS[S.tw.type], got = starsFor(S.score);
+  $('stars').innerHTML = T.stars.map((t, k) => `<span class="star ${k < got ? 'on' : ''} ${fx.star && k >= fx.star[0] && k < got ? 'earn' : ''}"><i>★</i>${t}</span>`).join('');
+  $('twist').innerHTML = `<b>${T.name}:</b> ${T.rule}`;
+  $('picker').hidden = S.mode !== 'free';
+  $('sound').textContent = M.sound === false ? 'Sound off' : 'Sound on';
+  $('howrule').textContent = isTen() ? 'Numbers add up. Make exactly 10 to clear them.' : 'Matching numbers add together; others slide back. One new tile arrives after each fold, sometimes two.';
+  document.querySelectorAll('.pick').forEach(el => el.classList.toggle('on', el.dataset.tw === S.tw.type));
+  $('mode-daily').classList.toggle('on', S.mode === 'daily');
+  $('mode-free').classList.toggle('on', S.mode === 'free');
+  $('over').classList.toggle('show', !!S.over);
+  if (S.over) {
+    let t = `${S.score.toLocaleString('en')} points in ${S.folds} folds. Your biggest number was ${face(Math.max(...S.b))}.`;
+    if (S.mode === 'daily') t += ` Today's best is ${best().toLocaleString('en')}, and your streak is ${streak()} ${streak() === 1 ? 'day' : 'days'}.`;
+    else t += ` Your best is ${best().toLocaleString('en')}.`;
+    $('overtext').textContent = t;
+    $('overstars').innerHTML = '★'.repeat(got) + '<s>' + '★'.repeat(3 - got) + '</s>';
+    $('again').textContent = S.mode === 'daily' ? "Play today's sheet again" : 'Start a new sheet';
+  }
+}
+
+// ---------- landing effects ----------
+const sparksEl = $('sparks');
+const cellCSS = i => `left:${(i % N) * PCT}%;top:${Math.floor(i / N) * PCT}%;width:${PCT}%;height:${PCT}%`;
+// A match: the two old tiles break into specks and the new number pops out of them.
+// ---------- sound and vibration ----------
+// Sound starts on the first touch (browsers require that). Vibration only works on
+// phones whose browser allows it; elsewhere it is silently skipped.
+let AC = null;
+function audio() {
+  if (M.sound === false) return null;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (_) { AC = null; }
+  return AC;
+}
+function tone(freq, dur, opt) {
+  const ac = audio(); if (!ac) return;
+  opt = opt || {};
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (opt.at || 0);
+  o.type = opt.type || 'triangle';
+  o.frequency.setValueAtTime(freq, t);
+  if (opt.to) o.frequency.exponentialRampToValueAtTime(opt.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(opt.vol || 0.16, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function swish() {                       // paper turning over
+  const ac = audio(); if (!ac) return;
+  const len = Math.floor(ac.sampleRate * 0.16), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) ** 2;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; g.gain.value = 0.12;
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+}
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];   // rises with the number
+const sfx = {
+  match(power, k) { const f = SCALE[Math.min(power, SCALE.length - 1)]; tone(f, 0.26 + power * 0.03, { at: k * 0.07, vol: 0.17 }); tone(f * 2, 0.18, { at: k * 0.07 + 0.02, vol: 0.05, type: 'sine' }); if (power >= 6) tone(f * 1.5, 0.4, { at: k * 0.07 + 0.08, vol: 0.09 }); },
+  land() { tone(190, 0.07, { type: 'sine', vol: 0.07 }); },
+  bump() { tone(120, 0.14, { type: 'sine', vol: 0.14, to: 70 }); },
+  gold() { [784, 988, 1319].forEach((f, k) => tone(f, 0.3, { at: k * 0.08, vol: 0.13 })); },
+  ink() { tone(220, 0.3, { type: 'sine', vol: 0.16, to: 55 }); },
+  star() { [523, 659, 784, 1047].forEach((f, k) => tone(f, 0.28, { at: 0.15 + k * 0.09, vol: 0.14 })); },
+  over() { [392, 330, 262, 196].forEach((f, k) => tone(f, 0.4, { at: k * 0.16, vol: 0.13 })); }
+};
+const buzz = pattern => { try { if (M.sound !== false && navigator.vibrate) navigator.vibrate(pattern); } catch (_) {} };
+
+// ---------- landing effects, scaled by how big the number is ----------
+// power runs from 1 (a 2) upward: more specks, flung further, for longer.
+function burst(i, level, gold, power) {
+  if (reduced) return;
+  power = power || 1;
+  const box = document.createElement('div');
+  box.className = 'burst'; box.style.cssText = cellCSS(i);
+  const color = gold === true ? '#f0c24b' : gold || INK[Math.min(level, 12) - 1];
+  const count = Math.min(70, 16 + power * 6), reach = 1 + power * 0.22;
+  for (let k = 0; k < count; k++) {
+    const p = document.createElement('b');
+    const ang = Math.random() * Math.PI * 2, dist = (55 + Math.random() * 95) * reach, size = 5 + Math.random() * (8 + power);
+    p.style.cssText = `width:${size}%;height:${size}%;left:${20 + Math.random() * 60}%;top:${20 + Math.random() * 60}%;background:${k % 5 === 0 && power >= 5 ? '#f0c24b' : color}`;
+    box.appendChild(p);
+    p.animate([
+      { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+      { transform: `translate(${Math.cos(ang) * dist}%, ${Math.sin(ang) * dist}%) rotate(${Math.random() * 360 - 180}deg) scale(.2)`, opacity: 0 }
+    ], { duration: 420 + power * 45 + Math.random() * 260, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
+  }
+  sparksEl.appendChild(box);
+  setTimeout(() => box.remove(), 1300);
+}
+// Points rising from a square; bigger numbers are bigger and rise further.
+function floatText(i, text, power) {
+  power = power || 1;
+  const el = document.createElement('div');
+  el.className = 'float'; el.textContent = text;
+  el.style.cssText = cellCSS(i) + `;font-size:${Math.min(15, 6 + power * 1.1)}cqw;--rise:${-70 - power * 22}%;animation-duration:${0.9 + power * 0.06}s`;
+  sparksEl.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+}
+// The whole sheet jumps for a big number, and flashes for a very big one.
+function punch(power) {
+  if (reduced || power < 4) return;
+  const amt = Math.min(0.09, 0.012 * (power - 2));
+  boardEl.animate([{ transform: 'scale(1)' }, { transform: `scale(${1 + amt}) rotate(${power >= 7 ? -1.2 : 0}deg)` }, { transform: `scale(${1 - amt / 3})` }, { transform: 'scale(1)' }],
+    { duration: 300 + power * 25, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  if (power >= 6) {
+    const fl = document.createElement('div'); fl.className = 'flash'; sparksEl.appendChild(fl);
+    fl.animate([{ opacity: Math.min(0.75, 0.2 + power * 0.06) }, { opacity: 0 }], { duration: 500 }).onfinish = () => fl.remove();
+  }
+}
+// "Double", "Triple" ... when one fold makes several matches.
+function comboText(n) {
+  if (n < 2) return;
+  const el = document.createElement('div');
+  el.className = 'combo'; el.textContent = ['', '', 'Double match', 'Triple match', 'Four at once', 'Five at once', 'Six at once', 'Seven at once', 'Full fold'][Math.min(n, 8)];
+  sparksEl.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+// Two new tiles arriving at once.
+function doubleTrouble() {
+  const el = document.createElement('div');
+  el.className = 'combo trouble'; el.textContent = 'Double trouble';
+  sparksEl.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+  tone(196, 0.16, { vol: 0.14 }); tone(147, 0.24, { at: 0.13, vol: 0.14 });
+  buzz([15, 60, 15]);
+}
+function bumpScore() { const el = $('score'); el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+// A tile folded onto the hole, the gold or the ink spins away into it.
+function dropFx(i, level) {
+  if (reduced) return;
+  const el = document.createElement('div');
+  el.style.cssText = 'position:absolute;' + cellCSS(i);
+  el.innerHTML = tileHTML(level, 0, 0, 1, 1);
+  sparksEl.appendChild(el);
+  el.animate([{ transform: 'scale(1) rotate(0deg)', opacity: 1 }, { transform: 'scale(.05) rotate(300deg)', opacity: .2 }],
+    { duration: 460, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).onfinish = () => el.remove();
+}
+// A tile landing on a blank square: it presses in and leaves an ink ring.
+function ring(i) {
+  if (reduced) return;
+  const el = document.createElement('div');
+  el.className = 'ring'; el.style.cssText = cellCSS(i);
+  sparksEl.appendChild(el);
+  setTimeout(() => el.remove(), 520);
+}
+// No match: the tile knocks against the other number, then slides home.
+function slideHome(si, di) {
+  const el = tilesEl.querySelector(`.tile[data-i="${si}"]`);
+  if (!el || reduced) return;
+  const dx = (di % N - si % N) * 100, dy = (Math.floor(di / N) - Math.floor(si / N)) * 100;
+  const at = `translate(${dx}%, ${dy}%)`;
+  el.style.zIndex = 3;
+  el.animate([
+    { transform: `${at} rotate(0deg)`, offset: 0 },
+    { transform: `${at} rotate(-7deg)`, offset: .1 },
+    { transform: `${at} rotate(6deg)`, offset: .2 },
+    { transform: `${at} rotate(0deg)`, offset: .3 },
+    { transform: 'translate(0,0) rotate(0deg)', offset: 1, easing: 'cubic-bezier(.3,0,.2,1)' }
+  ], { duration: 560 }).onfinish = () => { el.style.zIndex = ''; };
+}
+function flapRect(f) {
+  const size = f.k * PCT, start = f.side === 0 ? 0 : 100 - size;
+  return f.axis === 0
+    ? { left: start, top: 0, width: size, height: 100 }
+    : { left: 0, top: start, width: 100, height: size };
+}
+const rectCSS = r => `left:${r.left}%;top:${r.top}%;width:${r.width}%;height:${r.height}%`;
+
+function showHint(f) {
+  if (!f) { hintsEl.innerHTML = ''; return; }
+  const r = flapRect(f), res = applyFold(S.b, f);
+  const pos = f.side === 0 ? f.k * PCT : 100 - f.k * PCT;
+  const crease = f.axis === 0
+    ? `left:calc(${pos}% - 2px);top:0;width:4px;height:100%`
+    : `top:calc(${pos}% - 2px);left:0;height:4px;width:100%`;
+  let h = `<div class="hint-flap" style="${rectCSS(r)}"></div><div class="hint-crease" style="${crease}"></div>`;
+  for (const i of [...res.merged, ...res.gilded, ...res.cleared]) h += `<div class="hint-ring" style="left:${(i % N) * PCT}%;top:${Math.floor(i / N) * PCT}%;width:${PCT}%;height:${PCT}%"></div>`;
+  hintsEl.innerHTML = h;
+}
+
+// ---------- folding ----------
+// The flap is a real two-sided sheet. Its underside shows each tile where it
+// will land, so you can watch a tile travel to its mirror square.
+let live = null;   // { f, res, flap, fn, sign, angle, c0, r0, cols, rows }
+
+function buildFlap(f) {
+  const res = applyFold(S.b, f), r = flapRect(f);
+  const cols = f.axis === 0 ? f.k : N, rows = f.axis === 0 ? N : f.k;
+  const c0 = Math.round(r.left / PCT), r0 = Math.round(r.top / PCT);
+  const origin = f.axis === 0 ? (f.side === 0 ? '100% 50%' : '0% 50%') : (f.side === 0 ? '50% 100%' : '50% 0%');
+  const backFlip = f.axis === 0 ? 'scaleX(-1)' : 'scaleY(-1)';
+  fxEl.innerHTML = `<div class="hole" style="${rectCSS(r)}"></div>
+    <div class="flap" style="${rectCSS(r)};transform-origin:${origin}">
+      <div class="front"></div><div class="back" style="transform:${backFlip}"></div>
+    </div>`;
+  live = { f, res, flap: fxEl.querySelector('.flap'), fn: f.axis === 0 ? 'rotateY' : 'rotateX',
+    sign: (f.axis === 0) === (f.side === 0) ? 1 : -1, angle: 0, c0, r0, cols, rows };
+  fillFlap(S.b, () => true);
+  boardEl.classList.add('folding');
+  return live;
+}
+function fillFlap(b, want) {
+  const L = live; let front = '', back = '';
+  b.forEach((v, i) => {
+    const c = i % N - L.c0, r = Math.floor(i / N) - L.r0;
+    if (!v || c < 0 || r < 0 || c >= L.cols || r >= L.rows || !want(i)) return;
+    front += tileHTML(v, c, r, L.cols, L.rows);
+    back += L.f.axis === 0 ? tileHTML(v, L.cols - 1 - c, r, L.cols, L.rows) : tileHTML(v, c, L.rows - 1 - r, L.cols, L.rows);
+  });
+  L.flap.querySelector('.front').innerHTML = marksHTML(L.c0, L.r0, L.cols, L.rows) + front;
+  L.flap.querySelector('.back').innerHTML = marksHTML(L.c0, L.r0, L.cols, L.rows, L.f.axis) + back;
+}
+function setAngle(a) {
+  live.angle = a;
+  live.flap.style.transform = `${live.fn}(${live.sign * a}deg)`;
+  live.flap.classList.toggle('flipped', a > 90);   // past upright you see the underside
+}
+async function tween(to, ms) {
+  const L = live;
+  const leg = async (from, end, easing) => {
+    if (from === end || reduced) return;
+    await L.flap.animate([{ transform: `${L.fn}(${L.sign * from}deg)` }, { transform: `${L.fn}(${L.sign * end}deg)` }],
+      { duration: ms * Math.abs(end - from) / 180, easing }).finished;
+  };
+  const from = L.angle;
+  if ((from - 90) * (to - 90) < 0) {   // crossing upright: swap faces half way
+    await leg(from, 90, 'ease-in'); setAngle(to > 90 ? 90.01 : 90);
+    await leg(90, to, 'ease-out');
+  } else await leg(from, to, 'ease-in-out');
+  setAngle(to);
+}
+const wait = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
+function clearFlap() { fxEl.innerHTML = ''; live = null; boardEl.classList.remove('folding'); }
+function shake() { boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake'); }
+
+// Finish a fold from wherever the flap is now.
+async function finishFold() {
+  const L = live, res = L.res;
+  busy = true; showHint(null);
+  swish();
+  await tween(180, 420);
+  if (!res.legal) {                   // nothing could land: bounce straight back
+    await wait(120); await tween(0, 320); clearFlap(); shake(); busy = false; return;
+  }
+  const before = S.b, starsBefore = starsFor(S.score);
+  S.b = res.g;
+  S.score += res.score;
+  if (S.tw.type === 'hole') S.tw.left = res.left;
+  const used = { gold: res.gilded.length > 0, ink: res.inkHit };
+  if (used.gold) S.ev.gold = null; else if (S.ev.gold) S.ev.gold.cell = res.goldTo;
+  if (used.ink) S.ev.blot = null; else if (S.ev.blot) S.ev.blot.cell = res.blotTo;
+  S.bigFold = Math.max(S.bigFold, res.merged.length + res.cleared.length);
+  if (res.cleared.length) S.tens = (S.tens || 0) + res.cleared.length;
+  bumpBest();
+  // The sheet springs flat and every tile shows what happened to it.
+  render({ pop: new Set(res.merged), land: new Set(res.landed), star: [starsBefore] });
+  // How big each match is: 1 for a new 2, rising with the number.
+  const powerOf = i => (isTen() ? Math.max(1, Math.round(S.b[i] / 2)) : S.b[i] - 1);
+  let top = 0;
+  res.merged.forEach((i, k) => {
+    const pw = powerOf(i); top = Math.max(top, pw);
+    burst(i, before[i], false, pw); sfx.match(pw, k);
+    if (!isTen()) floatText(i, '+' + face(S.b[i]), pw);
+  });
+  res.landed.forEach(ring);
+  res.blocked.forEach(([si, di]) => slideHome(si, di));
+  res.dropped.forEach(([i, level]) => { dropFx(i, level); sfx.ink(); });
+  res.cashed.forEach(([i, level]) => { dropFx(i, level); burst(i, 1, true, level); floatText(i, '+' + 2 * face(level), level + 1); sfx.gold(); top = Math.max(top, level); });
+  res.inked.forEach(([i, level]) => { dropFx(i, level); sfx.ink(); });
+  res.cleared.forEach((i, k) => { burst(i, before[i], false, 5); burst(i, 1, true, 4); floatText(i, '+10', 5); sfx.match(7, k); sfx.gold(); top = Math.max(top, 5); });
+  if (used.ink) burst(res.inked[0][0], 1, '#0d1018', 3);
+  const hits = res.merged.length + res.cleared.length;
+  comboText(hits);
+  if (hits > 1) top += hits - 1;                 // several at once hits harder
+  punch(top);
+  if (res.score) bumpScore();
+  if (!hits && !res.cashed.length) { if (res.blocked.length) sfx.bump(); else if (res.landed.length) sfx.land(); }
+  buzz(top >= 6 ? [30, 40, 60] : top >= 3 ? 12 + top * 6 : hits ? 12 : res.blocked.length ? 6 : 0);
+  if (starsFor(S.score) > starsBefore) { sfx.star(); buzz([20, 50, 20, 50, 40]); }
+  if (!reduced) await fxEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140 }).finished;
+  clearFlap();
+  await wait(res.blocked.length ? 480 : 340);
+  S.folds++;
+  const born = new Set(S.q.map(v => spawn(S.b, v)));
+  if (born.size > 1) doubleTrouble();
+  S.q = rollQueue();
+  const fresh = tickEvents(used);
+  if (!anyMove(S.b)) { endRound(); sfx.over(); }
+  render({ born, fresh });
+  save();
+  busy = false;
+}
+async function cancelFold() { busy = true; showHint(null); await tween(0, 260); clearFlap(); busy = false; }
+function doFold(f) { if (busy || S.over || live) return; buildFlap(f); finishFold(); }
+
+// ---------- input ----------
+function foldFromSwipe(cell, dx, dy) {
+  const horiz = Math.abs(dx) > Math.abs(dy);
+  const d = horiz ? dx : dy, at = horiz ? cell.c : cell.r;
+  const side = d > 0 ? 0 : 1;
+  const depth = side === 0 ? at + 1 : N - at;
+  return { axis: horiz ? 0 : 1, side, k: Math.max(1, Math.min(HALF, depth)) };
+}
+let drag = null;
+boardEl.addEventListener('pointerdown', e => {
+  audio();
+  if (busy || S.over || live) return;
+  const rect = boardEl.getBoundingClientRect();
+  const c = Math.min(N - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * N)));
+  const r = Math.min(N - 1, Math.max(0, Math.floor((e.clientY - rect.top) / rect.height * N)));
+  drag = { x: e.clientX, y: e.clientY, cell: { c, r }, size: rect.width / N };
+  try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || busy) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!live) {
+    if (Math.hypot(dx, dy) < 14) return;
+    const f = foldFromSwipe(drag.cell, dx, dy);
+    buildFlap(f); showHint(f);
+  }
+  // The sheet follows the finger: dragging the flap's own width turns it right over.
+  const f = live.f, along = (f.axis === 0 ? dx : dy) * (f.side === 0 ? 1 : -1);
+  setAngle(Math.max(0, Math.min(180, along / (f.k * drag.size * 1.6) * 180)));
+});
+function endDrag() {
+  if (!drag) return; drag = null;
+  if (!live || busy) return;
+  live.angle >= 45 ? finishFold() : cancelFold();
+}
+boardEl.addEventListener('pointerup', endDrag);
+boardEl.addEventListener('pointercancel', endDrag);
+addEventListener('keydown', e => {
+  const map = { ArrowRight: [0, 0], ArrowLeft: [0, 1], ArrowDown: [1, 0], ArrowUp: [1, 1] }[e.key];
+  if (!map || document.body.dataset.screen !== 'game' || document.querySelector('.modal.show')) return;
+  e.preventDefault(); audio();
+  doFold({ axis: map[0], side: map[1], k: e.shiftKey ? 1 : HALF });
+});
+$('new').addEventListener('click', () => { if (!busy && !live) newGame(); });
+$('again').addEventListener('click', () => { if (!busy) newGame(); });
+document.querySelectorAll('.pick').forEach(el => el.addEventListener('click', () => { if (!busy && !live && S.mode === 'free') newGame('free', el.dataset.tw); }));
+$('copy').addEventListener('click', async () => {
+  let text = resultText(); const out = $('copied');
+  if (/github\.io$/.test(location.hostname)) text += '\n' + location.origin + location.pathname;
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }   // closed the share sheet; anything else falls back to copying
+  }
+  try { await navigator.clipboard.writeText(text); out.textContent = 'Copied. Paste it anywhere to share.'; }
+  catch (_) { out.textContent = text; }   // copying was refused: show it so it can be selected
+});
+
+$('sound').addEventListener('click', () => { M.sound = M.sound === false; if (M.sound) { audio(); tone(523, 0.15); } save(); render(); });
+
+// ---------- saving ----------
+const KEY = 'crease-v2';
+function save() {
+  games[S.mode] = S;
+  try { localStorage.setItem(KEY, JSON.stringify({ M, games, mode: S.mode })); } catch (_) {}
+}
+function start(data) {
+  let store = null;
+  try { store = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
+  if (store && store.M) { M = Object.assign(M, store.M); games = store.games || {}; }
+  M.days = M.days || {};
+  const resumed = validGame(data);                       // a live reload mid-round
+  const mode = resumed ? data.mode : (store && store.mode) || 'daily';
+  const g = resumed ? data : games[mode];
+  if (playable(g, mode)) { S = g; S.ev = S.ev || { gold: null, blot: null }; render(); }
+  else newGame(mode);
+  applyMood();
+  show(resumed ? 'game' : 'home');
+  window.claude?.hot?.snapshot?.(() => S);
+}
+
+// ====================================================================
+// Screens, home page, panels and mood. The game code above draws the
+// board; everything here is the room around it.
+// ====================================================================
+const fmt = n => Number(n || 0).toLocaleString('en');
+const starCount = score => TWISTS.mix.stars.filter(t => score >= t).length;
+
+function show(screen) {
+  document.body.dataset.screen = screen;
+  if (screen === 'home') drawHome();
+}
+function openModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+
+// Open today's sheet or a free sheet, carrying on an unfinished one if there is one.
+function openGame(mode) {
+  if (busy || live) return;
+  audio();
+  const g = games[mode];
+  if (playable(g, mode)) { S = g; S.ev = S.ev || { gold: null, blot: null }; $('copied').textContent = ''; save(); render(); }
+  else newGame(mode);
+  show('game');
+  if (!M.seenHelp) { M.seenHelp = true; save(); openModal('help'); }
+}
+
+function drawHome() {
+  const day = today(), dayBest = M.dayBest.day === day ? M.dayBest.score : 0;
+  const daily = games.daily, free = games.free;
+  const midDaily = playable(daily, 'daily') && !daily.over && daily.folds > 0;
+  const midFree = playable(free, 'free') && !free.over && free.folds > 0;
+  $('h-date').textContent = dayLabel(day);
+  $('h-daily-meta').textContent = dayBest
+    ? `Your best today is ${fmt(dayBest)}  ${'★'.repeat(starCount(dayBest))}${'☆'.repeat(3 - starCount(dayBest))}`
+    : 'Not played yet today.';
+  $('h-daily-go').textContent = midDaily ? 'Carry on folding' : dayBest ? 'Play it again' : "Play today's sheet";
+  $('h-free-meta').textContent = M.freeBest ? `Your best is ${fmt(M.freeBest)}.` : 'No clock and no rush.';
+  $('h-free-go').textContent = midFree ? 'Carry on folding' : 'Start a sheet';
+  // The last seven days, today on the right.
+  let week = '';
+  for (let back = 6; back >= 0; back--) {
+    const d = new Date(); d.setDate(d.getDate() - back);
+    const key = fmtDay(d), score = (M.days || {})[key];
+    const played = score != null;
+    week += `<span class="day ${played ? 'played' : ''} ${back === 0 ? 'now' : ''}"><i>${played ? '★'.repeat(starCount(score)) || '·' : ''}</i>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>`;
+  }
+  $('h-week').innerHTML = week;
+  $('f-streak').textContent = streak();
+  $('f-played').textContent = fmt(M.played);
+  $('f-top').textContent = fmt(M.top);
+}
+
+// Runs after every redraw of the board.
+function sync() {
+  const T = TWISTS[S.tw.type].stars, got = starsFor(S.score);
+  const lo = got ? T[got - 1] : 0, hi = T[got];
+  $('progress').style.width = (hi ? Math.min(100, (S.score - lo) / (hi - lo) * 100) : 100) + '%';
+  $('nextstar').textContent = hi ? `${fmt(hi - S.score)} to the next star` : 'All three stars';
+  $('foldcount').textContent = S.folds === 1 ? '1 fold' : `${S.folds} folds`;
+  $('score').textContent = fmt(S.score);
+  $('best').textContent = fmt(best());
+  $('over-title').textContent = got === 3 ? 'Beautifully folded' : got ? 'Nicely folded' : 'No folds left';
+  const top = Math.max(...S.b);
+  if (top > 0 && face(top) > (M.top || 0)) M.top = face(top);
+}
+const drawBoard = render;
+render = function (fx) { drawBoard(fx); sync(); };
+
+// Evening or morning light. Follows the device until the player chooses.
+function applyMood() {
+  const mood = M.mood || (matchMedia('(prefers-color-scheme: light)').matches ? 'morning' : 'evening');
+  document.documentElement.dataset.mood = mood;
+  $('mood').textContent = mood === 'morning' ? 'Morning light' : 'Evening light';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = mood === 'morning' ? '#e7dbc8' : '#2c221e';
+}
+$('mood').addEventListener('click', () => {
+  M.mood = document.documentElement.dataset.mood === 'morning' ? 'evening' : 'morning';
+  save(); applyMood();
+});
+
+$('go-daily').addEventListener('click', () => openGame('daily'));
+$('go-free').addEventListener('click', () => openGame('free'));
+$('back').addEventListener('click', () => { if (!busy && !live) show('home'); });
+$('over-home').addEventListener('click', () => show('home'));
+for (const id of ['open-help', 'open-help-2']) $(id).addEventListener('click', () => openModal('help'));
+$('close-help').addEventListener('click', () => closeModal('help'));
+$('help').addEventListener('click', e => { if (e.target === $('help')) closeModal('help'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeModal('help'); });
+
+// Restart asks for a second tap, so a slip of the thumb cannot lose a sheet.
+let restartArmed = 0;
+$('restart').addEventListener('click', () => {
+  if (busy || live) return;
+  const btn = $('restart');
+  if (S.folds === 0 && !S.over) return;
+  if (Date.now() < restartArmed) { restartArmed = 0; btn.textContent = 'Restart'; newGame(); return; }
+  restartArmed = Date.now() + 2500; btn.textContent = 'Tap again to restart';
+  setTimeout(() => { if (restartArmed && Date.now() >= restartArmed) { restartArmed = 0; btn.textContent = 'Restart'; } }, 2600);
+});
+
+// Dust drifting in the lamplight.
+(function motes() {
+  const c = $('motes'), x = c.getContext('2d');
+  if (reduced || !x) return;
+  let W = 0, H = 0, last = 0;
+  const size = () => { const r = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * r; c.height = H * r; x.setTransform(r, 0, 0, r, 0, 0); };
+  size(); addEventListener('resize', size);
+  const ps = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3.2, s: 0.004 + Math.random() * 0.01, a: 0.05 + Math.random() * 0.13, p: Math.random() * 6.28 }));
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden || t - last < 33) return;
+    const dt = Math.min(0.1, (t - last) / 1000); last = t;
+    x.clearRect(0, 0, W, H);
+    const morning = document.documentElement.dataset.mood === 'morning';
+    for (const p of ps) {
+      p.y -= p.s * dt; p.p += dt * 0.4; if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+      const px = (p.x + Math.sin(p.p) * 0.012) * W, py = p.y * H, fade = Math.min(1, (1 - p.y) * 1.6);
+      const g = x.createRadialGradient(px, py, 0, px, py, p.r * 3);
+      g.addColorStop(0, morning ? `rgba(255,255,255,${p.a * 2.2 * fade})` : `rgba(255,214,160,${p.a * fade})`);
+      g.addColorStop(1, 'rgba(255,214,160,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, p.r * 3, 0, 6.28); x.fill();
+    }
+  }
+  requestAnimationFrame(frame);
+})();
+
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
