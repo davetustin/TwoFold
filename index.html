@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Twofold</title>
-<meta name="claude:search" content="Twofold is a calm number puzzle game played by folding a sheet of paper. You drag to fold a 4 by 4 sheet so matching numbered tiles land on each other and add together, while a gold square cashes a tile in for double points and an ink blot destroys one. It has a daily sheet that is the same for everyone, free play, three star targets, a streak and scores saved on your device, in a warm lamplit paper-craft style. Similar in family to 2048 and Threes, but with folding in place of sliding.">
+<title>TwoFold</title>
+<meta name="claude:search" content="TwoFold is a calm number puzzle game played by folding a sheet of paper. You drag to fold a 4 by 4 sheet so matching numbered tiles land on each other and add together, while a gold square cashes a tile in for double points and an ink blot destroys one. It has a daily sheet that is the same for everyone, free play, three star targets, a streak and scores saved on your device, in a warm lamplit paper-craft style. Similar in family to 2048 and Threes, but with folding in place of sliding.">
 <meta name="description" content="A quiet game of folding paper. Fold the sheet so matching numbers meet. A new sheet every day.">
 <meta name="theme-color" content="#211a17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Twofold">
-<meta property="og:title" content="Twofold">
+<meta name="apple-mobile-web-app-title" content="TwoFold">
+<meta property="og:title" content="TwoFold">
 <meta property="og:description" content="A quiet game of folding paper. A new sheet every day.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a211d'/%3E%3Cpath d='M12 12h40v40H12z' fill='%23fbf5e9'/%3E%3Cpath d='M32 12h20v40H32z' fill='%23e9a66b'/%3E%3Cpath d='M32 12v40' stroke='%23211a17' stroke-width='2' stroke-dasharray='4 3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,6 +61,8 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
+@supports (height: 100dvh) { html, body { height: 100dvh; } }
+body { overflow: hidden; }
 body {
   background:
     radial-gradient(90% 55% at 50% -8%, var(--glow), transparent 70%),
@@ -88,7 +90,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
 
 /* ---------- home ---------- */
-#home { gap: 14px; }
+#home { overflow: hidden; }
+.homefit { display: flex; flex-direction: column; gap: 14px; flex: 1 1 0; min-height: 0; }
 .hero { text-align: center; padding: 6px 0 2px; }
 .crane { width: 124px; height: 84px; animation: bob 6s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .28)); }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7px) rotate(1.5deg); } }
@@ -324,7 +327,7 @@ body[data-screen="home"] #over { display: none; }
         <polygon points="80,54 108,26 98,52" fill="#fbf5e9"/>
         <polygon points="108,26 120,32 106,34" fill="#e9a66b"/>
       </svg>
-      <h1>Twofold</h1>
+      <h1>TwoFold</h1>
       <p class="tag">A quiet game of folding paper.</p>
     </header>
 
@@ -603,7 +606,7 @@ function endRound() {
 const validGame = g => g && Array.isArray(g.b) && g.b.length === N * N && Array.isArray(g.q) && typeof g.r === 'number' && g.tw && TWISTS[g.tw.type];
 const playable = (g, mode) => validGame(g) && (mode === 'free' || (g.day === today() && g.tw.type === dailyTwist(g.day)));
 function resultText() {
-  const head = S.mode === 'daily' ? `Twofold · today's sheet, ${dayLabel(S.day)}` : 'Twofold · free play';
+  const head = S.mode === 'daily' ? `TwoFold · today's sheet, ${dayLabel(S.day)}` : 'TwoFold · free play';
   const n = starsFor(S.score);
   return `${head}\n${'★'.repeat(n)}${'☆'.repeat(3 - n)}  ${S.score.toLocaleString('en')} points · biggest number ${face(Math.max(...S.b))} · ${S.folds} folds`;
 }
@@ -1080,7 +1083,7 @@ function sync() {
   $('best').textContent = fmt(best());
   $('over-title').textContent = got === 3 ? 'Beautifully folded' : got ? 'Nicely folded' : 'No folds left';
   const top = Math.max(...S.b);
-  if (top > 0 && face(top) > (M.top || 0)) M.top = face(top);
+  if (S.folds > 0 && face(top) > (M.top || 0)) M.top = face(top);
 }
 const drawBoard = render;
 render = function (fx) { drawBoard(fx); sync(); };
@@ -1144,6 +1147,31 @@ $('restart').addEventListener('click', () => {
   requestAnimationFrame(frame);
 })();
 
+
+/* keep the home screen to one screen: shrink it to fit rather than scroll */
+(function () {
+  const home = document.getElementById('home');
+  const inner = document.createElement('div');
+  inner.className = 'homefit';
+  while (home.firstChild) inner.appendChild(home.firstChild);
+  home.appendChild(inner);
+  let z = 1;
+  function fit() {
+    if (document.body.dataset.screen !== 'home') return;
+    const fits = v => { inner.style.zoom = v; return inner.scrollHeight <= inner.clientHeight + 1; };
+    home.style.overflowY = 'hidden';
+    if (fits(1)) return;
+    let lo = 0.5, hi = 1;
+    for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    if (!fits(lo)) home.style.overflowY = 'auto';
+  }
+  window.fitHome = fit;
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+  requestAnimationFrame(fit);
+})();
 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>

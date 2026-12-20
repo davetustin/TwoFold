@@ -1,4 +1,4 @@
-# Twofold
+# TwoFold
 
 A quiet game of folding paper. Drag a tile toward the middle to fold the sheet over; matching numbers add together. A gold square cashes a tile in for double its number, and an ink blot destroys one. There is a new sheet every day, the same for everyone, plus free play.
 
